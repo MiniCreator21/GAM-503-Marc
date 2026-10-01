@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 6285294607607432976}
   m_Layer: 0
   m_Name: Trailpoint
-  m_TagString: Untagged
+  m_TagString: PlayerTrail
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

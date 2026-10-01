@@ -9,6 +9,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
 
     [SerializeField] private GameObject trailPrefab;
+    TrailManager trailManager;
 
     void Awake()
     {
@@ -16,6 +17,11 @@ public class PlayerMovement : MonoBehaviour
         controls.Player.Enable();
         controls.Player.Move.performed += ctx => DropTrail();
         controls.Player.Move.canceled += ctx => DropTrail();
+    }
+
+    void Start()
+    {
+        trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
     }
 
     void Update()
@@ -38,7 +44,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void DropTrail()
     {
-        Instantiate(trailPrefab, transform.position, Quaternion.identity);
+        trailManager.AddPlayerTrail(Instantiate(trailPrefab, transform.position, Quaternion.identity).transform);
     }
 
     void OnDestroy()
