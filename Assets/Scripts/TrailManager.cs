@@ -1,37 +1,37 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(LineRenderer))]
 public class TrailManager : MonoBehaviour
 {
-    private LineRenderer lr;
+    [SerializeField] private GameObject trailPrefab;
+    private Trail playerTrail;
 
-    private List<Transform> playerTrailList = new();
-    public List<Transform> GetPlayerTrailList()
+    private List<Vector3> playerTrailPoints = new();
+    public List<Vector3> GetPlayerTrailList()
     {
-        return playerTrailList;
-    }
-
-    void Awake()
-    {
-        lr = GetComponent<LineRenderer>();
+        return playerTrailPoints;
     }
 
     void Start()
     {
-        lr.positionCount = 0;
+        playerTrail = Instantiate(trailPrefab, transform).GetComponent<Trail>();
+        playerTrail.tag = "PlayerTrail";
     }
 
-    public void AddPlayerTrail(Transform playerTrail)
+    public void AddPlayerTrail(Vector3 position)
     {
-        playerTrail.SetParent(transform);
-        playerTrailList.Add(playerTrail);
-        lr.positionCount = playerTrailList.Count;
-        lr.SetPosition(playerTrailList.Count - 1, playerTrail.position);
+        playerTrailPoints.Add(position);
+        playerTrail.AddPlayerTrail(position);
     }
 
-    public int GetTrailPointIndex(Transform trailPoint)
+    public int GetTrailPointIndex(Vector3 pointOnTrail)
     {
-        return playerTrailList.IndexOf(trailPoint);
+        Vector3 closestTrailPoint = Vector3.negativeInfinity;
+        for (int i = 0; i < playerTrailPoints.Count; i++)
+        {
+            if (Vector3.Distance(playerTrailPoints[i], pointOnTrail) < Vector3.Distance(playerTrailPoints[i], pointOnTrail))
+                closestTrailPoint = playerTrailPoints[i];
+        }
+        return playerTrailPoints.IndexOf(closestTrailPoint);
     }
 }

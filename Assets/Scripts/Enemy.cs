@@ -6,19 +6,21 @@ public class Enemy : MonoBehaviour
     enum EnemyState : byte { Idle, Patrolling, Following, Attacking }
     [SerializeField] private EnemyState currentState = EnemyState.Idle;
 
+    [SerializeField] private float eyeHeight = 0.5f;
     [SerializeField] private float detectionRange = 5f;
-    [SerializeField] private float detectionAngle = 45f;
-    [SerializeField] private float detectionConeDensity = 1f;
+    [SerializeField] private float detectionAngleHorizontal = 45f;
+    [SerializeField] private float detectionAngleVertical = 30f;
+    [SerializeField] private int raysHorizontal = 16;
+    [SerializeField] private int raysVertical = 16;
+    [SerializeField] private float detectionDownwardAngle = 18f;
+
     private bool trailDetected = false;
     private bool playerDetected = false;
     private bool hasReactedToPlayer = false;
-
-    private List<Transform> trailPointsDetected = new();
     private int nextTrailPoint;
 
     public GameObject player;
     private TrailManager trailManager;
-    private List<Transform> trailToFollow;
 
     void Start()
     {
@@ -53,58 +55,79 @@ public class Enemy : MonoBehaviour
     private void CheckForPlayerTrail()
     {
         CheckForPlayer();
-        Ray[] rays = new Ray[(int)(detectionAngle * detectionConeDensity)];
-        for (int i = 0; i < rays.Length; i++)
-        {
-            float angle = -detectionAngle / 2f + (i * (detectionAngle / (rays.Length - 1)));
-            Vector3 direction = Quaternion.Euler(0, angle, 0) * transform.forward;
-            rays[i] = new Ray(transform.position, direction);
-        }
+        Ray[] rays = RayCone();
         for (int i = 0; i < rays.Length; i++)
         {
             Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red);
         }
-        trailPointsDetected = new List<Transform>();
+        List<Vector3> trailPointsDetected = new();
         for (int i = 0; i < rays.Length; i++)
         {
-            Transform trailPointDetected = CheckRayForTrail(rays[i]);
-            if (trailPointDetected != null)
+            Vector3 trailPointDetected = CheckRayForTrail(rays[i]);
+            if (trailPointDetected != Vector3.negativeInfinity)
             {
                 trailPointsDetected.Add(trailPointDetected);
             }
         }
         if (trailDetected)
         {
-            StartTrailFollow();
+            Vector3 closestTrailPoint = Vector3.negativeInfinity;
+            for (int i = 0; i < trailPointsDetected.Count; i++)
+            {
+                if (Vector3.Distance(trailPointsDetected[i], transform.position) < Vector3.Distance(trailPointsDetected[i], transform.position))
+                    closestTrailPoint = trailPointsDetected[i];
+            }
+            Debug.Log(closestTrailPoint);
+            StartTrailFollow(closestTrailPoint);
         }
     }
-    private Transform CheckRayForTrail(Ray ray)
+    private Ray[] RayCone()
+    {
+        Ray[] rays = new Ray[(int)(raysVertical * raysHorizontal)];
+
+        Quaternion tilt = Quaternion.AngleAxis(detectionDownwardAngle, transform.right);
+        Quaternion coneRotation = tilt * transform.rotation;
+
+        int z = 0;
+        for (int i = 0; i < raysVertical; i++)
+        {
+            // t goes 0..1; guard against dividing by zero if only 1 ray
+            float vt = raysVertical > 1 ? i / (float)(raysVertical - 1) : 0.5f;
+            float pitch = Mathf.Lerp(-detectionAngleVertical / 2f, detectionAngleVertical / 2f, vt);
+
+            for (int j = 0; j < raysHorizontal; j++)
+            {
+                float ht = raysHorizontal > 1 ? j / (float)(raysHorizontal - 1) : 0.5f;
+                float yaw = Mathf.Lerp(-detectionAngleHorizontal / 2f, detectionAngleHorizontal / 2f, ht);
+
+                // Yaw/pitch relative to the tilted cone axis
+                Vector3 direction = coneRotation * Quaternion.Euler(pitch, yaw, 0) * Vector3.forward;
+                
+                rays[z] = new Ray(transform.position + Vector3.up * eyeHeight, direction);
+                z += 1;
+            }
+        }
+        return rays;
+    }
+    private Vector3 CheckRayForTrail(Ray ray)
     {
         if (Physics.Raycast(ray, out RaycastHit hit, detectionRange))
         {
             if (hit.collider.CompareTag("PlayerTrail"))
             {
                 trailDetected = true;
-                return hit.collider.transform;
+                return hit.point;
             }
         }
         trailDetected = false;
-        return null;
+        return Vector3.negativeInfinity;
     }
-    private void StartTrailFollow()
+    private void StartTrailFollow(Vector3 pointOnTrail)
     {
-        Transform closestTrailPoint = trailPointsDetected[0];
-        for (int i = 0; i < trailPointsDetected.Count; i++)
-        {
-            if (Vector3.Distance(transform.position, trailPointsDetected[i].position) < Vector3.Distance(transform.position, closestTrailPoint.position))
-            {
-                closestTrailPoint = trailPointsDetected[i];
-            }
-        }
-        GetNextTrailPoint(closestTrailPoint);
+        GetNextTrailPoint(pointOnTrail);
         currentState = EnemyState.Following;
     }
-    private void GetNextTrailPoint(Transform trailPoint)
+    private void GetNextTrailPoint(Vector3 trailPoint)
     {
         nextTrailPoint = trailManager.GetTrailPointIndex(trailPoint) + 1;
     }
@@ -117,10 +140,10 @@ public class Enemy : MonoBehaviour
         if (distanceToPlayer <= detectionRange)
         {
             float angleToPlayer = Vector3.Angle(transform.forward, directionToPlayer);
-            if (angleToPlayer <= detectionAngle / 2f)
+            if (angleToPlayer <= detectionAngleHorizontal / 2f)
             {
                 playerDetected = true;
-                Debug.Log("player detected");
+                //Debug.Log("I SEE THE PLAYER!");
                 if (!hasReactedToPlayer)
                 {
                     hasReactedToPlayer = true;
@@ -142,8 +165,8 @@ public class Enemy : MonoBehaviour
     {
         if (nextTrailPoint < trailManager.GetPlayerTrailList().Count)
         {
-            Transform targetTrailPoint = trailManager.GetPlayerTrailList()[nextTrailPoint];
-            Vector3 directionToTarget = targetTrailPoint.position - transform.position;
+            Vector3 targetTrailPoint = trailManager.GetPlayerTrailList()[nextTrailPoint];
+            Vector3 directionToTarget = targetTrailPoint - transform.position;
             float distanceToTarget = directionToTarget.magnitude;
 
             if (distanceToTarget > 0.1f)
