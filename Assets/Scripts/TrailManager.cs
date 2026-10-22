@@ -26,10 +26,10 @@ public class TrailManager : MonoBehaviour
 
     public int GetTrailPointIndex(Vector3 pointOnTrail)
     {
-        Vector3 closestTrailPoint = Vector3.negativeInfinity;
+        Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
         for (int i = 0; i < playerTrailPoints.Count; i++)
         {
-            if (Vector3.Distance(playerTrailPoints[i], pointOnTrail) < Vector3.Distance(playerTrailPoints[i], pointOnTrail))
+            if (Vector3.Distance(playerTrailPoints[i], pointOnTrail) < Vector3.Distance(closestTrailPoint, pointOnTrail))
                 closestTrailPoint = playerTrailPoints[i];
         }
         return playerTrailPoints.IndexOf(closestTrailPoint);

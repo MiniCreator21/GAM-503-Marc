@@ -61,23 +61,27 @@ public class Enemy : MonoBehaviour
             Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red);
         }
         List<Vector3> trailPointsDetected = new();
+        trailDetected = false;
         for (int i = 0; i < rays.Length; i++)
         {
             Vector3 trailPointDetected = CheckRayForTrail(rays[i]);
-            if (trailPointDetected != Vector3.negativeInfinity)
+            if (trailPointDetected != new Vector3(999999f, 999999f, 999999f))
             {
+                Debug.Log("Trail detected at: " + trailPointDetected);
                 trailPointsDetected.Add(trailPointDetected);
+                trailDetected = true;
             }
         }
         if (trailDetected)
         {
-            Vector3 closestTrailPoint = Vector3.negativeInfinity;
+            Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
             for (int i = 0; i < trailPointsDetected.Count; i++)
             {
-                if (Vector3.Distance(trailPointsDetected[i], transform.position) < Vector3.Distance(trailPointsDetected[i], transform.position))
+                if (Vector3.Distance(trailPointsDetected[i], transform.position) < Vector3.Distance(closestTrailPoint, transform.position))
+                {
                     closestTrailPoint = trailPointsDetected[i];
+                }
             }
-            Debug.Log(closestTrailPoint);
             StartTrailFollow(closestTrailPoint);
         }
     }
@@ -91,7 +95,6 @@ public class Enemy : MonoBehaviour
         int z = 0;
         for (int i = 0; i < raysVertical; i++)
         {
-            // t goes 0..1; guard against dividing by zero if only 1 ray
             float vt = raysVertical > 1 ? i / (float)(raysVertical - 1) : 0.5f;
             float pitch = Mathf.Lerp(-detectionAngleVertical / 2f, detectionAngleVertical / 2f, vt);
 
@@ -100,7 +103,6 @@ public class Enemy : MonoBehaviour
                 float ht = raysHorizontal > 1 ? j / (float)(raysHorizontal - 1) : 0.5f;
                 float yaw = Mathf.Lerp(-detectionAngleHorizontal / 2f, detectionAngleHorizontal / 2f, ht);
 
-                // Yaw/pitch relative to the tilted cone axis
                 Vector3 direction = coneRotation * Quaternion.Euler(pitch, yaw, 0) * Vector3.forward;
                 
                 rays[z] = new Ray(transform.position + Vector3.up * eyeHeight, direction);
@@ -115,12 +117,11 @@ public class Enemy : MonoBehaviour
         {
             if (hit.collider.CompareTag("PlayerTrail"))
             {
-                trailDetected = true;
+                //Debug.Log("Found PlayerTrail tag at: " + hit.point);
                 return hit.point;
             }
         }
-        trailDetected = false;
-        return Vector3.negativeInfinity;
+        return new(999999f, 999999f, 999999f);
     }
     private void StartTrailFollow(Vector3 pointOnTrail)
     {
