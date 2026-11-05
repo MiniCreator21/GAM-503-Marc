@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class Enemy : MonoBehaviour
 {
-    enum EnemyState : byte { Idle, Patrolling, Following, Attacking }
+    enum EnemyState : byte { Idle, Patrolling, Following, Chasing }
     [SerializeField] private EnemyState currentState = EnemyState.Idle;
 
     [SerializeField] private float eyeHeight = 0.5f;
@@ -13,6 +15,9 @@ public class Enemy : MonoBehaviour
     [SerializeField] private int raysHorizontal = 16;
     [SerializeField] private int raysVertical = 16;
     [SerializeField] private float detectionDownwardAngle = 18f;
+    [SerializeField] private LayerMask detectionLayerMask;
+
+    private NavMeshAgent agent;
 
     private bool trailDetected = false;
     private bool playerDetected = false;
@@ -26,6 +31,7 @@ public class Enemy : MonoBehaviour
     {
         player = GameObject.FindGameObjectWithTag("Player");
         trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
+        agent = GetComponent<NavMeshAgent>();
     }
 
     void Update()
@@ -46,8 +52,8 @@ public class Enemy : MonoBehaviour
             case EnemyState.Following:
                 FollowTrail();
                 break;
-            case EnemyState.Attacking:
-                
+            case EnemyState.Chasing:
+                //follow player 
                 break;
         }
     }
@@ -58,7 +64,7 @@ public class Enemy : MonoBehaviour
         Ray[] rays = RayCone();
         for (int i = 0; i < rays.Length; i++)
         {
-            Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red);
+            Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red, 0.1f);
         }
         List<Vector3> trailPointsDetected = new();
         trailDetected = false;
@@ -67,7 +73,7 @@ public class Enemy : MonoBehaviour
             Vector3 trailPointDetected = CheckRayForTrail(rays[i]);
             if (trailPointDetected != new Vector3(999999f, 999999f, 999999f))
             {
-                Debug.Log("Trail detected at: " + trailPointDetected);
+                //Debug.Log("Trail detected at: " + trailPointDetected);
                 trailPointsDetected.Add(trailPointDetected);
                 trailDetected = true;
             }
@@ -113,7 +119,7 @@ public class Enemy : MonoBehaviour
     }
     private Vector3 CheckRayForTrail(Ray ray)
     {
-        if (Physics.Raycast(ray, out RaycastHit hit, detectionRange))
+        if (Physics.Raycast(ray, out RaycastHit hit, detectionRange, detectionLayerMask))
         {
             if (hit.collider.CompareTag("PlayerTrail"))
             {
@@ -167,17 +173,15 @@ public class Enemy : MonoBehaviour
         if (nextTrailPoint < trailManager.GetPlayerTrailList().Count)
         {
             Vector3 targetTrailPoint = trailManager.GetPlayerTrailList()[nextTrailPoint];
-            Vector3 directionToTarget = targetTrailPoint - transform.position;
-            float distanceToTarget = directionToTarget.magnitude;
-
-            if (distanceToTarget > 0.1f)
-            {
-                transform.position += directionToTarget.normalized * Time.deltaTime * 2f;
-                transform.rotation = Quaternion.LookRotation(directionToTarget);
+            Vector3 vectorToTarget = targetTrailPoint - transform.position;
+            float distanceToTarget = vectorToTarget.magnitude;
+            if (distanceToTarget > 0.5f) {
+                if(agent.destination != targetTrailPoint) {agent.SetDestination(targetTrailPoint); Debug.Log("Setting destination to: " + targetTrailPoint);}
             }
             else
             {
                 nextTrailPoint++; 
+                Debug.Log("Reached trail point, moving to next one: " + nextTrailPoint);
             }
         }
     }

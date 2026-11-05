@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5987969032335175173}
   - component: {fileID: 5571248304072477302}
   - component: {fileID: 550609402199122923}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Trail
   m_TagString: PlayerTrail
   m_Icon: {fileID: 0}

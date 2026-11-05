@@ -18,10 +18,10 @@ public class TrailManager : MonoBehaviour
         playerTrail.tag = "PlayerTrail";
     }
 
-    public void AddPlayerTrail(Vector3 position)
+    public void AddPlayerTrail(Vector3 position, Vector3 playerOffset)
     {
         playerTrailPoints.Add(position);
-        playerTrail.AddPlayerTrail(position);
+        playerTrail.AddPlayerTrail(position + playerOffset);
     }
 
     public int GetTrailPointIndex(Vector3 pointOnTrail)
