@@ -62,8 +62,8 @@ public class Enemy : MonoBehaviour
     }
     private bool ChasePlayer()
     {
-        Ray lineOfSightToPlayer = new(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized * lineOfSightDistance);
-        Debug.DrawRay(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized, Color.green, 0.1f);
+        Ray lineOfSightToPlayer = new(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized);
+        Debug.DrawRay(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized * lineOfSightDistance, Color.green, 0.01f);
         if (Physics.Raycast(lineOfSightToPlayer, out RaycastHit hit, lineOfSightDistance, detectionLayerMask))
         {
             if ((hit.point - transform.position).magnitude > lineOfSightDistance) return false;
@@ -195,7 +195,7 @@ public class Enemy : MonoBehaviour
         }
         for (int i = 0; i < rays.Length; i++)
         {
-            Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red, 0.1f);
+            Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red, 0.01f);
         }
         return rays;
     }
