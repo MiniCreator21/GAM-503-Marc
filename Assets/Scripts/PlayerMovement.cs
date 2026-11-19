@@ -8,6 +8,12 @@ public class PlayerMovement : MonoBehaviour
 
     [SerializeField] private float moveSpeed = 5f;
 
+    private bool stopTrail = false;
+    [SerializeField] private float trailDropInterval = 0.1f;
+    private bool stopTrailTimer = false;
+    private float trailTimer = 0f;
+    private Vector3 lastTrailPosition;
+
     TrailManager trailManager;
 
     void Awake()
@@ -27,6 +33,7 @@ public class PlayerMovement : MonoBehaviour
     {
         UpdateMoveInput(controls.Player.Move.ReadValue<Vector2>());
         Move(moveInput);
+        TrailTimer();
     }
 
     private void UpdateMoveInput(Vector2 input)
@@ -39,11 +46,32 @@ public class PlayerMovement : MonoBehaviour
     private void Move(Vector2 direction)
     {
         transform.Translate(moveSpeed * Time.deltaTime * new Vector3(direction.x, 0, direction.y));
+        stopTrailTimer = false;
+    }
+
+    private void TrailTimer()
+    {
+        if (stopTrailTimer) return;
+        trailTimer += Time.deltaTime;
+        if (trailTimer >= trailDropInterval)
+        {
+            trailTimer = 0f;
+            if ((Vector3)transform.position != lastTrailPosition)
+            {
+                DropTrail();
+            }
+            else stopTrailTimer = true;
+        }
     }
 
     private void DropTrail()
     {
-        trailManager.AddPlayerTrail(transform.position,Vector3.down * 0.45f);
+        if (!stopTrail)
+        {
+            trailManager.AddPlayerTrail(transform.position,Vector3.down * 0.45f);
+            trailTimer = 0f;
+            lastTrailPosition = transform.position;
+        }
     }
 
     void OnDestroy()
