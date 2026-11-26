@@ -6,7 +6,7 @@ public class PlayerMovement : MonoBehaviour
     InputSystem_Actions controls;
     private Vector2 moveInput;
 
-    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 8f;
 
     private bool stopTrail = false;
     [SerializeField] private float trailDropInterval = 0.1f;

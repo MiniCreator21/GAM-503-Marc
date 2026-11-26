@@ -6,8 +6,15 @@ using UnityEngine.AI;
 public class Enemy : MonoBehaviour
 {
     enum EnemyState : byte { Idle, Patrolling, Following, Chasing }
-    [SerializeField] private EnemyState currentState = EnemyState.Patrolling;
+    [Header("State Machine")]
+    [SerializeField] private EnemyState currentState = EnemyState.Idle;
 
+    [Header("Movement")]
+    [SerializeField] private float moveSpeed = 6f;
+    [SerializeField] private float angularSpeed = 120f;
+    [SerializeField] private float acceleration = 8f;
+
+    [Header("Sight")]
     [SerializeField] private float eyeHeight = 0.5f;
     [SerializeField] private float detectionRange = 12f;
     [SerializeField] private float detectionAngleHorizontal = 45f;
@@ -18,11 +25,24 @@ public class Enemy : MonoBehaviour
     [SerializeField] private LayerMask detectionLayerMask;
     [SerializeField] private float lineOfSightDistance = 16f;
 
+    [Header("Patrol")]
+    [SerializeField] private float patrolWidth = 16f;
+    [SerializeField] private float patrolHeight = 18;
+    [SerializeField] private float patrolTimerMultiplier = 0.4f;
+    private float patrolTimer = 0f;
+    [SerializeField] private Vector3 patrolPosition = Vector3.zero;
+    private float groundHeight;
+    private bool patrolStart = false;
+
+    [Header("Debug")]
+    [SerializeField] private bool debugSightCone;
+    [SerializeField] private bool debugChaseView;
+    [SerializeField] private bool debugNavMeshDestination;
+
     private NavMeshAgent agent;
 
     private bool trailDetected = false;
     private bool playerDetected = false;
-    private bool hasReactedToPlayer = false;
     private int nextTrailPoint;
 
     public GameObject player;
@@ -33,11 +53,28 @@ public class Enemy : MonoBehaviour
         player = GameObject.FindGameObjectWithTag("Player");
         trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
         agent = GetComponent<NavMeshAgent>();
+        InitialiseNavMeshAgent();
+        groundHeight = transform.position.y;
+        patrolPosition.y = groundHeight;
+        StartPatrol();
+    }
+
+    private void InitialiseNavMeshAgent()
+    {
+        agent.speed = moveSpeed;
+        agent.angularSpeed = angularSpeed;
+        agent.acceleration = acceleration;
     }
 
     void Update()
     {
         HandleEnemyState();
+        if (debugNavMeshDestination) NavMeshDestinationDebug();
+    }
+
+    private void NavMeshDestinationDebug()
+    {
+        Debug.DrawRay(transform.position, agent.destination - transform.position, Color.blue, 0.01f);
     }
 
     private void HandleEnemyState()
@@ -45,25 +82,51 @@ public class Enemy : MonoBehaviour
         switch (currentState)
         {
             case EnemyState.Idle:
-                if (CheckForPlayer()) currentState = EnemyState.Chasing;
+                CheckForPlayer();
                 break;
             case EnemyState.Patrolling:
-                if (CheckForPlayer()) currentState = EnemyState.Chasing;
-                else CheckForPlayerTrail();
+                if (!CheckForPlayer()){ Patrol(); CheckForPlayerTrail(); }
                 break;
             case EnemyState.Following:
-                if (CheckForPlayer()) currentState = EnemyState.Chasing;
-                else if (!FollowTrail()) currentState = EnemyState.Patrolling;
+                if (!CheckForPlayer()) if (!FollowTrail()) StartPatrol();
                 break;
             case EnemyState.Chasing:
-                if (!ChasePlayer()) currentState = EnemyState.Patrolling;
+                if (!ChasePlayer()) 
+                {
+                    CheckForPlayer();
+                    if (MoveToLastPosition()) StartPatrol();
+                }
                 break;
         }
+    }
+
+    private void StartPatrol()
+    {
+        currentState = EnemyState.Patrolling; 
+        patrolStart = true;
+    }
+    private void Patrol()
+    {
+        if (patrolStart) { if (patrolPosition == Vector3.zero) patrolPosition = transform.position; patrolStart = false; patrolTimer = 0f; };
+        patrolTimer += Time.deltaTime * patrolTimerMultiplier;
+        patrolTimer %= 360;
+        float x = Mathf.Sin(patrolTimer) * patrolWidth;
+        float z = Mathf.Sin(patrolTimer * 2) * patrolHeight;
+        agent.SetDestination(new Vector3(patrolPosition.x + x, groundHeight, patrolPosition.z + z));
+    }
+    private void ResetPatrolPosition()
+    {
+        patrolPosition = Vector3.zero;
+    }
+    private bool MoveToLastPosition()
+    {
+        if (agent.remainingDistance < 0.5f) return true;
+        else return false;
     }
     private bool ChasePlayer()
     {
         Ray lineOfSightToPlayer = new(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized);
-        Debug.DrawRay(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized * lineOfSightDistance, Color.green, 0.01f);
+        if (debugChaseView) Debug.DrawRay(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized * lineOfSightDistance, Color.green, 0.01f);
         if (Physics.Raycast(lineOfSightToPlayer, out RaycastHit hit, lineOfSightDistance, detectionLayerMask))
         {
             if ((hit.point - transform.position).magnitude > lineOfSightDistance) return false;
@@ -147,11 +210,7 @@ public class Enemy : MonoBehaviour
             {
                 //Debug.Log("Player detected at: " + playerDetectedPoint);
                 playerDetected = true;
-                if (!hasReactedToPlayer)
-                {
-                    hasReactedToPlayer = true;
-                    //react to player innit 
-                }
+                currentState = EnemyState.Chasing;
             }
         }
         return playerDetected;
@@ -193,6 +252,7 @@ public class Enemy : MonoBehaviour
                 z += 1;
             }
         }
+        if (!debugSightCone) return rays;
         for (int i = 0; i < rays.Length; i++)
         {
             Debug.DrawRay(rays[i].origin, rays[i].direction * detectionRange, Color.red, 0.01f);
