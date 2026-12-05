@@ -994,7 +994,7 @@ MonoBehaviour:
   staminaRegenerationRate: 0.5
   staminaRegenWaitTime: 2
   trailDropInterval: 0.1
-  pelletsRequiredPerLevel: 080000000600000006000000
+  pelletsRequiredPerLevel: 08000000080000000800000008000000
   uIManager: {fileID: 927123624}
 --- !u!114 &439853405
 MonoBehaviour:

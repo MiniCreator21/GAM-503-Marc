@@ -14,7 +14,6 @@ public class LevelLoader : MonoBehaviour
     void Start()
     {
         GameData.GameWon = false;
-        GameData.Level = 1;
         player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerManager>();
         LoadLevel();
     }
@@ -24,7 +23,7 @@ public class LevelLoader : MonoBehaviour
     public void LoadLevel()
     {
         //Debug.Log($"Scene to load: Level{GameData.Level}");
-        if (GameData.Level > 1) SceneManager.UnloadSceneAsync($"Level{GameData.Level - 1}");
+        if (GameData.GameWon) if (GameData.Level > 1) SceneManager.UnloadSceneAsync($"Level{GameData.Level - 1}");
         GameData.GameWon = false;
         SceneManager.LoadScene($"Level{GameData.Level}", LoadSceneMode.Additive);
     }
