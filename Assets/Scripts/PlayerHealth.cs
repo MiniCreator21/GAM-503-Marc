@@ -22,6 +22,7 @@ public class PlayerHealth : MonoBehaviour
     }
     private void CheckForDeath()
     {
+        if (GameData.GameWon) return;
         if (health <= 0)
         {
             if (!playerDied)
@@ -41,6 +42,7 @@ public class PlayerHealth : MonoBehaviour
 
     public void Damage(float damageAmount)
     {
+        if (GameData.GameWon) return;
         health -= damageAmount;
         Debug.Log("Player damaged for " + damageAmount);
     }

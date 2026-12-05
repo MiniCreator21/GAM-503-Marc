@@ -4,8 +4,8 @@ using UnityEngine;
 public class PlayerInventory : MonoBehaviour
 {
     [SerializeField] private UIManager uIManager;
-    [SerializeField] private List<string> collectableItems;
-    private int[] inventory;
+    [SerializeField] private List<int> pelletsRequiredPerLevel;
+    private int pelletsCollected = 0;
 
     void Start()
     {
@@ -13,19 +13,30 @@ public class PlayerInventory : MonoBehaviour
     }
     private void InitialiseInventory()
     {
-        inventory = new int[collectableItems.Count];
+        pelletsCollected = 0;
+    }
+
+    private void WinGame()
+    {
+        uIManager.ShowWin();
+        GameData.GameWon = true;
+    }
+
+    private void CheckForItemRequirements()
+    {
+        if (pelletsCollected >= pelletsRequiredPerLevel[GameData.Level - 1])
+        {
+            WinGame();
+        }
     }
 
     public void OnTriggerEnter(Collider collision)
     {
-        for (int i = 0; i < collectableItems.Count; i++)
+        if (collision.CompareTag("Pellet"))
         {
-            if (collision.CompareTag(collectableItems[i]))
-            {
-                inventory[i] += 1;
-                Debug.Log(inventory[i] + " " + collectableItems[i] + " in inventory");
-                Destroy(collision.gameObject);
-            }
+            pelletsCollected += 1;
+            Destroy(collision.gameObject);
+            CheckForItemRequirements();
         }
     }
 }

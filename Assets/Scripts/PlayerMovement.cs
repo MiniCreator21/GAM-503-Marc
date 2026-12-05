@@ -173,6 +173,7 @@ public class PlayerMovement : MonoBehaviour
             trailManager.StartNewPlayerTrail();
             startNewTrail = false;
         }
+        if (!gameObject) return;
         trailManager.AddPlayerTrail(transform.position, Vector3.down * 0.45f);
         trailTimer = 0f;
         lastTrailPosition = transform.position;
