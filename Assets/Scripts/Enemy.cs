@@ -1,4 +1,4 @@
-using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -11,6 +11,16 @@ public class Enemy : MonoBehaviour
     enum EnemyState : byte { Idle, Patrolling, Following, Chasing }
     [Header("State Machine")]
     [SerializeField] private EnemyState currentState = EnemyState.Idle;
+
+    [Header("Attack")]
+    [SerializeField] private float attackDamage = 1f;
+    [SerializeField] private float attackRange = 1.5f;
+    [SerializeField] private float attackRangeAddition = 1.5f;
+    [SerializeField] private float attackTime = 0.75f;
+    [SerializeField] private GameObject attackTrigger;
+    private bool attacking = false;
+    private bool damagePause = false;
+    private bool canAttack = true;
 
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 6f;
@@ -58,6 +68,7 @@ public class Enemy : MonoBehaviour
         InitialiseNavMeshAgent();
         groundHeight = transform.position.y;
         patrolPosition.y = groundHeight;
+        InitialiseAttackTrigger();
         StartPatrol();
     }
 
@@ -66,6 +77,13 @@ public class Enemy : MonoBehaviour
         agent.speed = moveSpeed;
         agent.angularSpeed = angularSpeed;
         agent.acceleration = acceleration;
+    }
+    private void InitialiseAttackTrigger()
+    {
+        attackTrigger.transform.localScale = new Vector3(attackRange * 2, attackTrigger.transform.localScale.y, attackRange * 2);
+        attackTrigger.SetActive(false);
+        attacking = false;
+        damagePause = false;
     }
 
     void Update()
@@ -127,6 +145,7 @@ public class Enemy : MonoBehaviour
     }
     private bool ChasePlayer()
     {
+        if (!player) return false;
         Ray lineOfSightToPlayer = new(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized);
         if (debugChaseView) Debug.DrawRay(transform.position + Vector3.up * eyeHeight, (player.transform.position - transform.position).normalized * lineOfSightDistance, Color.green, 0.01f);
         if (Physics.Raycast(lineOfSightToPlayer, out RaycastHit hit, lineOfSightDistance, detectionLayerMask))
@@ -135,11 +154,39 @@ public class Enemy : MonoBehaviour
             if (hit.collider.CompareTag("Player"))
             {
                 agent.SetDestination(player.transform.position);
+                if ((hit.point - transform.position).magnitude < attackRange + attackRangeAddition)
+                {
+                    if (!attacking) Attack();
+                }
                 return true;
             }
             else return false;
         }
         return false;
+    }
+    private void Attack()
+    {
+        if (canAttack) StartCoroutine(AttackTime());
+    }
+    private IEnumerator AttackTime()
+    {
+        damagePause = false;
+        attacking = true;
+        attackTrigger.SetActive(true);
+        yield return new WaitForSeconds(attackTime);
+        attackTrigger.SetActive(false);
+        attacking = false;
+    }
+    public void OnTriggerEnter(Collider collision)
+    {
+        if (collision.CompareTag("Player"))
+        {
+            if (!damagePause)
+            {
+                collision.GetComponent<PlayerHealth>().Damage(attackDamage);
+                damagePause = true;
+            }
+        }
     }
     private bool FollowTrail()
     {
