@@ -11,8 +11,15 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float jumpForce = 8f;
     [SerializeField] private float jumpTime = 1f;
     private bool jumping = false;
+    [SerializeField] private float staminaForJump = 4f;
+    [SerializeField] private float maxStamina = 10f;
+    private float stamina = 10f;
+    [SerializeField] private float staminaRegenerationRate = 0.5f;
+    [SerializeField] private float staminaRegenWaitTime = 2f;
+    private bool staminaRegenerating = false;
     [SerializeField] private LayerMask groundRayLayerMask;
     private bool airborne = false;
+    [SerializeField] private UIManager uIManager;
 
     private bool stopTrail = false;
     private bool startNewTrail = true;
@@ -36,6 +43,11 @@ public class PlayerMovement : MonoBehaviour
     {
         startNewTrail = true;
         trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
+        InitialiseStamina();
+    }
+    private void InitialiseStamina()
+    {
+        stamina = maxStamina;
     }
 
     void Update()
@@ -45,6 +57,7 @@ public class PlayerMovement : MonoBehaviour
         TrailTimer();
         CheckForGround();
         if (jumping) PerformJump();
+        CheckToRegenerateStamina();
     }
 
     private void UpdateMoveInput(Vector2 input)
@@ -67,6 +80,7 @@ public class PlayerMovement : MonoBehaviour
             airborne = false;
             if (stopTrail) stopTrail = false;
         }
+        else staminaRegenerating = false;
     }
     private void PerformJump()
     {
@@ -76,13 +90,60 @@ public class PlayerMovement : MonoBehaviour
     }
     private void Jump()
     {
-        if (!airborne) StartCoroutine(JumpTime());
+        if (stamina < staminaForJump) return;
+        staminaRegenerating = false;
+        if (!airborne)
+        {
+            StartCoroutine(JumpTime());
+            TakeStamina(staminaForJump);
+        }
     }
     private IEnumerator JumpTime()
     {
         jumping = true;
         yield return new WaitForSeconds(jumpTime);
         jumping = false;
+    }
+
+    private void TakeStamina(float staminaTaken)
+    {
+        stamina -= staminaTaken;
+        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+        uIManager.UpdateStaminaBar(stamina, maxStamina);
+    }
+    
+    private void CheckToRegenerateStamina()
+    {
+        if (moveInput != Vector2.zero) staminaRegenerating = false;
+        else if (!airborne && !staminaRegenerating) StartStaminaRegeneration();
+        Debug.Log(staminaRegenerating);
+    }
+    private void StartStaminaRegeneration()
+    {
+        if (!staminaRegenerating)
+        { 
+            staminaRegenerating = true; 
+            StartCoroutine(WaitForStaminaRegeneration()); 
+        }
+    }
+    private IEnumerator WaitForStaminaRegeneration()
+    {
+        if (!staminaRegenerating) yield break;
+        yield return new WaitForSeconds(staminaRegenWaitTime);
+        if (!staminaRegenerating) yield break;
+        StartCoroutine(RegenerateStamina());
+    }
+
+    private IEnumerator RegenerateStamina()
+    {
+        if (!staminaRegenerating) yield break;
+        if (stamina >= maxStamina){ staminaRegenerating = false; yield break; }
+        stamina += staminaRegenerationRate;
+        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+        uIManager.UpdateStaminaBar(stamina, maxStamina);
+        yield return new WaitForSeconds(1f);
+        if (!staminaRegenerating) yield break;
+        StartCoroutine(RegenerateStamina());
     }
 
     private void TrailTimer()
