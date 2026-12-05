@@ -7,16 +7,31 @@ public class Trail : MonoBehaviour
     private LineRenderer lr;
 
     private List<Vector3> trailPointList = new();
+    public List<Vector3> GetTrailList()
+    {
+        return trailPointList;
+    }
 
     void Awake()
     {
         lr = GetComponent<LineRenderer>();
+        lr.positionCount = 0;
+        tag = "PlayerTrail";
     }
 
     void Start()
     {
-        tag = "PlayerTrail";
-        lr.positionCount = 0;
+    }
+
+    public int GetTrailPointIndex(Vector3 pointOnTrail)
+    {
+        Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
+        for (int i = 0; i < trailPointList.Count; i++)
+        {
+            if (Vector3.Distance(trailPointList[i], pointOnTrail) < Vector3.Distance(closestTrailPoint, pointOnTrail))
+                closestTrailPoint = trailPointList[i];
+        }
+        return trailPointList.IndexOf(closestTrailPoint);
     }
 
     public void AddPlayerTrail(Vector3 position)

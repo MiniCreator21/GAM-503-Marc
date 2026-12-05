@@ -417,6 +417,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 8
+  jumpForce: 8
+  jumpTime: 0.5
+  groundRayLayerMask:
+    serializedVersion: 2
+    m_Bits: 264
   trailDropInterval: 0.1
 --- !u!65 &439853397
 BoxCollider:
@@ -1005,7 +1010,7 @@ GameObject:
   - component: {fileID: 1590668201}
   - component: {fileID: 1590668200}
   - component: {fileID: 1590668204}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Enemy
   m_TagString: Enemy
   m_Icon: {fileID: 0}

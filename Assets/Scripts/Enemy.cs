@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -46,12 +49,11 @@ public class Enemy : MonoBehaviour
     private int nextTrailPoint;
 
     public GameObject player;
-    private TrailManager trailManager;
+    private Trail currentTrail;
 
     void Start()
     {
         player = GameObject.FindGameObjectWithTag("Player");
-        trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
         agent = GetComponent<NavMeshAgent>();
         InitialiseNavMeshAgent();
         groundHeight = transform.position.y;
@@ -88,7 +90,7 @@ public class Enemy : MonoBehaviour
                 if (!CheckForPlayer()){ Patrol(); CheckForPlayerTrail(); }
                 break;
             case EnemyState.Following:
-                if (!CheckForPlayer()) if (!FollowTrail()) StartPatrol();
+                if (!CheckForPlayer()){ CheckForPlayerTrail(); if (!FollowTrail()) StartPatrol(); }
                 break;
             case EnemyState.Chasing:
                 if (!ChasePlayer()) 
@@ -141,21 +143,23 @@ public class Enemy : MonoBehaviour
     }
     private bool FollowTrail()
     {
-        if (nextTrailPoint < trailManager.GetPlayerTrailList().Count)
+        if (nextTrailPoint < currentTrail.GetTrailList().Count)
         {
-            Vector3 targetTrailPoint = trailManager.GetPlayerTrailList()[nextTrailPoint];
+            Vector3 targetTrailPoint = currentTrail.GetTrailList()[nextTrailPoint];
             Vector3 vectorToTarget = targetTrailPoint - transform.position;
             float distanceToTarget = vectorToTarget.magnitude;
-            if (distanceToTarget > 0.5f) {
+            if (distanceToTarget > 0.75f) {
                 if(agent.destination != targetTrailPoint) 
                 {
-                    agent.SetDestination(targetTrailPoint); //Debug.Log("Setting destination to: " + targetTrailPoint);
+                    agent.SetDestination(targetTrailPoint); 
+                    //Debug.Log("Setting destination to: " + targetTrailPoint);
                 }
             }
             else
             {
                 nextTrailPoint++; 
                 //Debug.Log("Reached trail point, moving to next one: " + nextTrailPoint);
+                Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
             }
             return true;
         }
@@ -163,39 +167,59 @@ public class Enemy : MonoBehaviour
     }
     private void GetNextTrailPoint(Vector3 trailPoint)
     {
-        nextTrailPoint = trailManager.GetTrailPointIndex(trailPoint) + 1;
+        nextTrailPoint = currentTrail.GetTrailPointIndex(trailPoint) + 1;
     }
     private void StartTrailFollow(Vector3 pointOnTrail)
     {
         GetNextTrailPoint(pointOnTrail);
+        Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
         currentState = EnemyState.Following;
     }
     private bool CheckForPlayerTrail()
     {
         Ray[] rays = RayCone();
+        List<Trail> trailsDetected = new();
         List<Vector3> trailPointsDetected = new();
         trailDetected = false;
         for (int i = 0; i < rays.Length; i++)
         {
-            Vector3 trailPointDetected = CheckRay(rays[i], "PlayerTrail");
+            Vector3 trailPointDetected = CheckRayHitPoint(rays[i], "PlayerTrail");
+            Trail detectedTrail = CheckRayTrail(rays[i], "PlayerTrail");
             if (trailPointDetected != new Vector3(999999f, 999999f, 999999f))
             {
                 //Debug.Log("Trail detected at: " + trailPointDetected);
                 trailPointsDetected.Add(trailPointDetected);
+                trailsDetected.Add(detectedTrail);
                 trailDetected = true;
             }
         }
         if (trailDetected)
         {
+            int freshestTrail = 0;
+            for (int i = 0; i < trailsDetected.Count; i++)
+            {
+                int trailNumber = GetTrailNumber(trailsDetected[i]);
+                if (trailNumber > freshestTrail) freshestTrail = trailNumber;
+            }
+            Debug.Log("Freshers trail is " + freshestTrail);
             Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
+            int trailPointChosenIndex = -1;
             for (int i = 0; i < trailPointsDetected.Count; i++)
             {
-                if (Vector3.Distance(trailPointsDetected[i], transform.position) < Vector3.Distance(closestTrailPoint, transform.position))
+                if (GetTrailNumber(trailsDetected[i]) == freshestTrail)
                 {
-                    closestTrailPoint = trailPointsDetected[i];
+                    if (Vector3.Distance(trailPointsDetected[i], transform.position) < Vector3.Distance(closestTrailPoint, transform.position))
+                    {
+                        closestTrailPoint = trailPointsDetected[i];
+                        trailPointChosenIndex = i;
+                    }
                 }
             }
-            StartTrailFollow(closestTrailPoint);
+            if (trailPointChosenIndex != -1)
+            {
+                currentTrail = trailsDetected[trailPointChosenIndex];
+                StartTrailFollow(closestTrailPoint);
+            }
         }
         return trailDetected;
     }
@@ -205,7 +229,7 @@ public class Enemy : MonoBehaviour
         playerDetected = false;
         for (int i = 0; i < rays.Length; i++)
         {
-            Vector3 playerDetectedPoint = CheckRay(rays[i], "Player");
+            Vector3 playerDetectedPoint = CheckRayHitPoint(rays[i], "Player");
             if (playerDetectedPoint != new Vector3(999999f, 999999f, 999999f))
             {
                 //Debug.Log("Player detected at: " + playerDetectedPoint);
@@ -215,14 +239,33 @@ public class Enemy : MonoBehaviour
         }
         return playerDetected;
     }
-    private Vector3 CheckRay(Ray ray, string tagToCheck)
+    private int GetTrailNumber(Trail trail)
+    {
+        return int.Parse(Regex.Match(trail.name, @"\d+").Value);
+    }
+    private Trail CheckRayTrail(Ray ray, string tagToCheck)
+    {
+        if (Physics.Raycast(ray, out RaycastHit hit, detectionRange, detectionLayerMask))
+        {
+            if ((hit.point - transform.position).magnitude > lineOfSightDistance) return null;
+            if (hit.collider.CompareTag(tagToCheck))
+            {
+                if (hit.collider.name.Any(char.IsDigit))
+                {
+                    return hit.collider.GetComponent<Trail>();
+                }
+            }
+        }
+        return null;
+    }
+    private Vector3 CheckRayHitPoint(Ray ray, string tagToCheck)
     {
         if (Physics.Raycast(ray, out RaycastHit hit, detectionRange, detectionLayerMask))
         {
             if ((hit.point - transform.position).magnitude > lineOfSightDistance) return new(999999f, 999999f, 999999f);
             if (hit.collider.CompareTag(tagToCheck))
             {
-                //Debug.Log("Found PlayerTrail tag at: " + hit.point);
+                //Debug.Log("Found PlayerTrail at: " + hit.point);
                 return hit.point;
             }
         }
