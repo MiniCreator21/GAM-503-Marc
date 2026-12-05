@@ -5,6 +5,7 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private float maxHealth = 1f;
     public float health = 1f;
     private bool playerDied = false;
+    [SerializeField] private UIManager uIManager;
 
     void Start()
     {
@@ -34,6 +35,7 @@ public class PlayerHealth : MonoBehaviour
     private void PlayerDeath()
     {
         Debug.Log("Player died");
+        uIManager.ShowLose();
         Destroy(gameObject);
     }
 

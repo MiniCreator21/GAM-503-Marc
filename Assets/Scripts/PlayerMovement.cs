@@ -116,7 +116,6 @@ public class PlayerMovement : MonoBehaviour
     {
         if (moveInput != Vector2.zero) staminaRegenerating = false;
         else if (!airborne && !staminaRegenerating) StartStaminaRegeneration();
-        Debug.Log(staminaRegenerating);
     }
     private void StartStaminaRegeneration()
     {
@@ -141,7 +140,7 @@ public class PlayerMovement : MonoBehaviour
         stamina += staminaRegenerationRate;
         stamina = Mathf.Clamp(stamina, 0f, maxStamina);
         uIManager.UpdateStaminaBar(stamina, maxStamina);
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(0.5f);
         if (!staminaRegenerating) yield break;
         StartCoroutine(RegenerateStamina());
     }

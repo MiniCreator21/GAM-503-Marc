@@ -2174,6 +2174,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   currentState: 0
+  enemyNormal: {fileID: 2100000, guid: 587c6d3b3b4538f469dcacea0da8c95c, type: 2}
+  enemyFollow: {fileID: 2100000, guid: 36b1412622dd08347aa7ced1f875a1ae, type: 2}
+  enemyChase: {fileID: 2100000, guid: c6ecd212ec0837a4db55bdc590bbab69, type: 2}
   attackDamage: 1
   attackRange: 1.5
   attackRangeAddition: 1.5

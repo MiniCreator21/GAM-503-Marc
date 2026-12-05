@@ -4,13 +4,18 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AI;
-
 [RequireComponent(typeof(NavMeshAgent))]
+
+[RequireComponent(typeof(MeshRenderer))]
 public class Enemy : MonoBehaviour
 {
     enum EnemyState : byte { Idle, Patrolling, Following, Chasing }
     [Header("State Machine")]
     [SerializeField] private EnemyState currentState = EnemyState.Idle;
+    private MeshRenderer mr;
+    [SerializeField] private Material enemyNormal;
+    [SerializeField] private Material enemyFollow;
+    [SerializeField] private Material enemyChase;
 
     [Header("Attack")]
     [SerializeField] private float attackDamage = 1f;
@@ -69,6 +74,7 @@ public class Enemy : MonoBehaviour
         groundHeight = transform.position.y;
         patrolPosition.y = groundHeight;
         InitialiseAttackTrigger();
+        mr = GetComponent<MeshRenderer>();
         StartPatrol();
     }
 
@@ -123,6 +129,7 @@ public class Enemy : MonoBehaviour
     private void StartPatrol()
     {
         currentState = EnemyState.Patrolling; 
+        mr.material = enemyNormal;
         patrolStart = true;
     }
     private void Patrol()
@@ -206,7 +213,7 @@ public class Enemy : MonoBehaviour
             {
                 nextTrailPoint++; 
                 //Debug.Log("Reached trail point, moving to next one: " + nextTrailPoint);
-                Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
+                //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
             }
             return true;
         }
@@ -219,8 +226,9 @@ public class Enemy : MonoBehaviour
     private void StartTrailFollow(Vector3 pointOnTrail)
     {
         GetNextTrailPoint(pointOnTrail);
-        Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
+        //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
         currentState = EnemyState.Following;
+        mr.material = enemyFollow;
     }
     private bool CheckForPlayerTrail()
     {
@@ -248,7 +256,8 @@ public class Enemy : MonoBehaviour
                 int trailNumber = GetTrailNumber(trailsDetected[i]);
                 if (trailNumber > freshestTrail) freshestTrail = trailNumber;
             }
-            Debug.Log("Freshers trail is " + freshestTrail);
+            //Debug.Log("Freshers trail is " + freshestTrail);
+            if (freshestTrail < GetTrailNumber(currentTrail)) return false;
             Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
             int trailPointChosenIndex = -1;
             for (int i = 0; i < trailPointsDetected.Count; i++)
@@ -282,12 +291,14 @@ public class Enemy : MonoBehaviour
                 //Debug.Log("Player detected at: " + playerDetectedPoint);
                 playerDetected = true;
                 currentState = EnemyState.Chasing;
+                mr.material = enemyChase;
             }
         }
         return playerDetected;
     }
     private int GetTrailNumber(Trail trail)
     {
+        if (trail == null) return 0;
         return int.Parse(Regex.Match(trail.name, @"\d+").Value);
     }
     private Trail CheckRayTrail(Ray ray, string tagToCheck)
