@@ -1,21 +1,29 @@
 using UnityEngine;
 
+[RequireComponent(typeof(PlayerManager))]
 public class PlayerHealth : MonoBehaviour
 {
-    [SerializeField] private float maxHealth = 1f;
+    #region Variables
+    private float maxHealth;
     public float health = 1f;
-    private bool playerDied = false;
-    [SerializeField] private UIManager uIManager;
+    public bool playerDied = false;
+    private PlayerManager playerManager;
+    #endregion
 
+    #region Start 
     void Start()
     {
-        InitialiseHealth();
-    }
-    private void InitialiseHealth()
-    {
-        health = maxHealth;
+        playerManager = GetComponent<PlayerManager>();
     }
 
+    public void InitialiseHealth(float maxHealthAmount)
+    {
+        maxHealth = maxHealthAmount;
+        health = maxHealth;
+    }
+    #endregion
+
+    #region Update 
     void Update()
     {
         CheckForDeath();
@@ -32,18 +40,22 @@ public class PlayerHealth : MonoBehaviour
             }
         }
     }
+    #endregion
 
+    #region Player Death 
     private void PlayerDeath()
     {
-        Debug.Log("Player died");
-        uIManager.ShowLose();
+        playerManager.LoseGame();
         Destroy(gameObject);
     }
+    #endregion
 
+    #region Damage function 
     public void Damage(float damageAmount)
     {
         if (GameData.GameWon) return;
         health -= damageAmount;
         Debug.Log("Player damaged for " + damageAmount);
     }
+    #endregion
 }

@@ -2,34 +2,34 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(PlayerManager))]
+[RequireComponent(typeof(PlayerStamina))]
 public class PlayerMovement : MonoBehaviour
 {
+    #region Variables 
     InputSystem_Actions controls;
     private Vector2 moveInput;
 
-    [SerializeField] private float moveSpeed = 8f;
-    [SerializeField] private float jumpForce = 8f;
-    [SerializeField] private float jumpTime = 1f;
+    private float moveSpeed = 8f;
+    private float jumpForce = 8f;
+    private float jumpTime = 1f;
     private bool jumping = false;
-    [SerializeField] private float staminaForJump = 4f;
-    [SerializeField] private float maxStamina = 10f;
-    private float stamina = 10f;
-    [SerializeField] private float staminaRegenerationRate = 0.5f;
-    [SerializeField] private float staminaRegenWaitTime = 2f;
-    private bool staminaRegenerating = false;
+    private float staminaForJump = 4f;
     [SerializeField] private LayerMask groundRayLayerMask;
     private bool airborne = false;
-    [SerializeField] private UIManager uIManager;
 
     private bool stopTrail = false;
     private bool startNewTrail = true;
-    [SerializeField] private float trailDropInterval = 0.1f;
+    private float trailDropInterval = 0.1f;
     private bool stopTrailTimer = false;
     private float trailTimer = 0f;
     private Vector3 lastTrailPosition;
 
-    TrailManager trailManager;
+    private PlayerStamina playerStamina;
+    private TrailManager trailManager;
+    #endregion 
 
+    #region Awake 
     void Awake()
     {
         controls = new InputSystem_Actions();
@@ -38,18 +38,27 @@ public class PlayerMovement : MonoBehaviour
         controls.Player.Move.canceled += ctx => DropTrail();
         controls.Player.Jump.performed += ctx => Jump();
     }
+    #endregion
 
+    #region Start 
     void Start()
     {
         startNewTrail = true;
         trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
-        InitialiseStamina();
-    }
-    private void InitialiseStamina()
-    {
-        stamina = maxStamina;
+        playerStamina = GetComponent<PlayerStamina>();
     }
 
+    public void InitialiseMovement(float moveSpeedAmount, float jumpForceAmount, float jumpTimeAmount, float staminaForJumpAmount, float trailDropIntervalInput)
+    {
+        moveSpeed = moveSpeedAmount;
+        jumpForce = jumpForceAmount;
+        jumpTime = jumpTimeAmount;
+        staminaForJump = staminaForJumpAmount;
+        trailDropInterval = trailDropIntervalInput;
+    }
+    #endregion
+
+    #region Update 
     void Update()
     {
         UpdateMoveInput(controls.Player.Move.ReadValue<Vector2>());
@@ -59,7 +68,9 @@ public class PlayerMovement : MonoBehaviour
         if (jumping) PerformJump();
         CheckToRegenerateStamina();
     }
+    #endregion
 
+    #region Move + input
     private void UpdateMoveInput(Vector2 input)
     {
         if (input == moveInput) return;
@@ -72,7 +83,9 @@ public class PlayerMovement : MonoBehaviour
         transform.Translate(moveSpeed * Time.deltaTime * new Vector3(direction.x, 0, direction.y));
         stopTrailTimer = false;
     }
+    #endregion
 
+    #region Jump 
     private void CheckForGround()
     {
         if (Physics.Raycast(transform.position - (Vector3.down * 0.5f), Vector3.down, 1f, groundRayLayerMask))
@@ -80,7 +93,7 @@ public class PlayerMovement : MonoBehaviour
             airborne = false;
             if (stopTrail) stopTrail = false;
         }
-        else staminaRegenerating = false;
+        else playerStamina.StopStaminaRegeneration();
     }
     private void PerformJump()
     {
@@ -90,12 +103,12 @@ public class PlayerMovement : MonoBehaviour
     }
     private void Jump()
     {
-        if (stamina < staminaForJump) return;
-        staminaRegenerating = false;
+        if (playerStamina.stamina < staminaForJump) return;
+        playerStamina.StopStaminaRegeneration();
         if (!airborne)
         {
             StartCoroutine(JumpTime());
-            TakeStamina(staminaForJump);
+            playerStamina.TakeStamina(staminaForJump);
         }
     }
     private IEnumerator JumpTime()
@@ -104,47 +117,17 @@ public class PlayerMovement : MonoBehaviour
         yield return new WaitForSeconds(jumpTime);
         jumping = false;
     }
-
-    private void TakeStamina(float staminaTaken)
-    {
-        stamina -= staminaTaken;
-        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
-        uIManager.UpdateStaminaBar(stamina, maxStamina);
-    }
+    #endregion
     
+    #region Movement Check 
     private void CheckToRegenerateStamina()
     {
-        if (moveInput != Vector2.zero) staminaRegenerating = false;
-        else if (!airborne && !staminaRegenerating) StartStaminaRegeneration();
+        if (moveInput != Vector2.zero) playerStamina.StopStaminaRegeneration();
+        else if (!airborne && !playerStamina.staminaRegenerating) playerStamina.StartStaminaRegeneration();
     }
-    private void StartStaminaRegeneration()
-    {
-        if (!staminaRegenerating)
-        { 
-            staminaRegenerating = true; 
-            StartCoroutine(WaitForStaminaRegeneration()); 
-        }
-    }
-    private IEnumerator WaitForStaminaRegeneration()
-    {
-        if (!staminaRegenerating) yield break;
-        yield return new WaitForSeconds(staminaRegenWaitTime);
-        if (!staminaRegenerating) yield break;
-        StartCoroutine(RegenerateStamina());
-    }
+    #endregion
 
-    private IEnumerator RegenerateStamina()
-    {
-        if (!staminaRegenerating) yield break;
-        if (stamina >= maxStamina){ staminaRegenerating = false; yield break; }
-        stamina += staminaRegenerationRate;
-        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
-        uIManager.UpdateStaminaBar(stamina, maxStamina);
-        yield return new WaitForSeconds(0.5f);
-        if (!staminaRegenerating) yield break;
-        StartCoroutine(RegenerateStamina());
-    }
-
+    #region Trail 
     private void TrailTimer()
     {
         if (stopTrailTimer) return;
@@ -159,12 +142,6 @@ public class PlayerMovement : MonoBehaviour
             else stopTrailTimer = true;
         }
     }
-
-    private void StopTrail()
-    {
-        stopTrail = true;
-        startNewTrail = true;
-    }
     private void DropTrail()
     {
         if (stopTrail) return;
@@ -178,7 +155,14 @@ public class PlayerMovement : MonoBehaviour
         trailTimer = 0f;
         lastTrailPosition = transform.position;
     }
+    private void StopTrail()
+    {
+        stopTrail = true;
+        startNewTrail = true;
+    }
+    #endregion
 
+    #region OnDestroy 
     void OnDestroy()
     {
         controls.Player.Move.performed -= ctx => DropTrail();
@@ -186,4 +170,5 @@ public class PlayerMovement : MonoBehaviour
         controls.Player.Jump.performed -= ctx => Jump();
         controls.Dispose();
     }
+    #endregion
 }

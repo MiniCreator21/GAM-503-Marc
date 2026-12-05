@@ -819,8 +819,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 439853400}
+  - component: {fileID: 439853404}
   - component: {fileID: 439853402}
   - component: {fileID: 439853396}
+  - component: {fileID: 439853405}
   - component: {fileID: 439853403}
   - component: {fileID: 439853399}
   - component: {fileID: 439853398}
@@ -845,18 +847,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2abb2e127e343ef4cba5c8a1c59d736f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 8
-  jumpForce: 8
-  jumpTime: 0.5
-  staminaForJump: 4
-  maxStamina: 10
-  staminaRegenerationRate: 0.5
-  staminaRegenWaitTime: 2
   groundRayLayerMask:
     serializedVersion: 2
     m_Bits: 264
-  uIManager: {fileID: 927123624}
-  trailDropInterval: 0.1
 --- !u!65 &439853397
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -989,9 +982,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7be6fa72a0eaba547b07e7021ca5f60e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  maxHealth: 1
   health: 1
-  uIManager: {fileID: 927123624}
+  playerDied: 0
 --- !u!114 &439853403
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1004,8 +996,44 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc9359d745da01c418405b97f6ad1af8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  uIManager: {fileID: 927123624}
+  pelletsCollected: 0
+--- !u!114 &439853404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 439853395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61615b8ccca9cb544870118624d23ac4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  maxHealth: 1
+  moveSpeed: 8
+  jumpForce: 8
+  jumpTime: 1
+  staminaForJump: 4
+  maxStamina: 10
+  staminaRegenerationRate: 0.5
+  staminaRegenWaitTime: 2
+  trailDropInterval: 0.1
   pelletsRequiredPerLevel: 08000000
+  uIManager: {fileID: 927123624}
+--- !u!114 &439853405
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 439853395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80dd93560f28f7949b9be48ffa332734, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStamina
+  stamina: 10
+  staminaRegenerating: 0
 --- !u!1 &598063521
 GameObject:
   m_ObjectHideFlags: 0

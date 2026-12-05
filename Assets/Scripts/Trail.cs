@@ -4,6 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(LineRenderer))]
 public class Trail : MonoBehaviour
 {
+    #region Variables 
     private LineRenderer lr;
 
     private List<Vector3> trailPointList = new();
@@ -11,18 +12,18 @@ public class Trail : MonoBehaviour
     {
         return trailPointList;
     }
+    #endregion 
 
+    #region Awake 
     void Awake()
     {
         lr = GetComponent<LineRenderer>();
         lr.positionCount = 0;
         tag = "PlayerTrail";
     }
+    #endregion 
 
-    void Start()
-    {
-    }
-
+    #region Public functions 
     public int GetTrailPointIndex(Vector3 pointOnTrail)
     {
         Vector3 closestTrailPoint = new(999999f, 999999f, 999999f);
@@ -41,7 +42,9 @@ public class Trail : MonoBehaviour
         lr.SetPosition(trailPointList.Count - 1, position);
         GenerateMeshCollider();
     }
+    #endregion
 
+    #region Mesh Collider 
     private void GenerateMeshCollider()
     {
         if (!TryGetComponent<MeshCollider>(out var collider)) collider = gameObject.AddComponent<MeshCollider>();
@@ -50,4 +53,5 @@ public class Trail : MonoBehaviour
         lr.BakeMesh(mesh);
         collider.sharedMesh = mesh;
     }
+    #endregion
 }

@@ -4,11 +4,12 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AI;
-[RequireComponent(typeof(NavMeshAgent))]
 
+[RequireComponent(typeof(NavMeshAgent))]
 [RequireComponent(typeof(MeshRenderer))]
 public class Enemy : MonoBehaviour
 {
+    #region State Machine Variables 
     enum EnemyState : byte { Idle, Patrolling, Following, Chasing }
     [Header("State Machine")]
     [SerializeField] private EnemyState currentState = EnemyState.Idle;
@@ -16,7 +17,9 @@ public class Enemy : MonoBehaviour
     [SerializeField] private Material enemyNormal;
     [SerializeField] private Material enemyFollow;
     [SerializeField] private Material enemyChase;
+    #endregion 
 
+    #region Attack Variables 
     [Header("Attack")]
     [SerializeField] private float attackDamage = 1f;
     [SerializeField] private float attackRange = 1.5f;
@@ -26,12 +29,16 @@ public class Enemy : MonoBehaviour
     private bool attacking = false;
     private bool damagePause = false;
     private bool canAttack = true;
+    #endregion
 
+    #region Movement Variables 
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 6f;
     [SerializeField] private float angularSpeed = 120f;
     [SerializeField] private float acceleration = 8f;
+    #endregion
 
+    #region Sight Variables 
     [Header("Sight")]
     [SerializeField] private float eyeHeight = 0.5f;
     [SerializeField] private float detectionRange = 12f;
@@ -42,7 +49,11 @@ public class Enemy : MonoBehaviour
     [SerializeField] private float detectionDownwardAngle = 18f;
     [SerializeField] private LayerMask detectionLayerMask;
     [SerializeField] private float lineOfSightDistance = 16f;
+    private bool trailDetected = false;
+    private bool playerDetected = false;
+    #endregion
 
+    #region Patrol Variables 
     [Header("Patrol")]
     [SerializeField] private float patrolWidth = 16f;
     [SerializeField] private float patrolHeight = 18;
@@ -51,21 +62,23 @@ public class Enemy : MonoBehaviour
     [SerializeField] private Vector3 patrolPosition = Vector3.zero;
     private float groundHeight;
     private bool patrolStart = false;
+    #endregion
 
+    #region Debug Bools 
     [Header("Debug")]
     [SerializeField] private bool debugSightCone;
     [SerializeField] private bool debugChaseView;
     [SerializeField] private bool debugNavMeshDestination;
+    #endregion
 
+    #region Dependencies 
+    private GameObject player;
     private NavMeshAgent agent;
-
-    private bool trailDetected = false;
-    private bool playerDetected = false;
-    private int nextTrailPoint;
-
-    public GameObject player;
     private Trail currentTrail;
+    private int nextTrailPoint;
+    #endregion
 
+    #region Start 
     void Start()
     {
         player = GameObject.FindGameObjectWithTag("Player");
@@ -91,7 +104,9 @@ public class Enemy : MonoBehaviour
         attacking = false;
         damagePause = false;
     }
+    #endregion
 
+    #region Update 
     void Update()
     {
         HandleEnemyState();
@@ -102,7 +117,9 @@ public class Enemy : MonoBehaviour
     {
         Debug.DrawRay(transform.position, agent.destination - transform.position, Color.blue, 0.01f);
     }
+    #endregion
 
+    #region State Machine 
     private void HandleEnemyState()
     {
         switch (currentState)
@@ -125,7 +142,9 @@ public class Enemy : MonoBehaviour
                 break;
         }
     }
+    #endregion
 
+    #region Patrol 
     private void StartPatrol()
     {
         currentState = EnemyState.Patrolling; 
@@ -145,6 +164,48 @@ public class Enemy : MonoBehaviour
     {
         patrolPosition = Vector3.zero;
     }
+    #endregion
+
+    #region Follow 
+    private void StartTrailFollow(Vector3 pointOnTrail)
+    {
+        GetNextTrailPoint(pointOnTrail);
+        //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
+        currentState = EnemyState.Following;
+        mr.material = enemyFollow;
+    }
+    private bool FollowTrail()
+    {
+        if (nextTrailPoint < currentTrail.GetTrailList().Count)
+        {
+            Vector3 targetTrailPoint = currentTrail.GetTrailList()[nextTrailPoint];
+            Vector3 vectorToTarget = targetTrailPoint - transform.position;
+            float distanceToTarget = vectorToTarget.magnitude;
+            if (distanceToTarget > 0.75f) {
+                if(agent.destination != targetTrailPoint) 
+                {
+                    agent.SetDestination(targetTrailPoint); 
+                    //Debug.Log("Setting destination to: " + targetTrailPoint);
+                }
+            }
+            else
+            {
+                nextTrailPoint++; 
+                //Debug.Log("Reached trail point, moving to next one: " + nextTrailPoint);
+                //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
+            }
+            return true;
+        }
+        else return false;
+    }
+
+    private void GetNextTrailPoint(Vector3 trailPoint)
+    {
+        nextTrailPoint = currentTrail.GetTrailPointIndex(trailPoint) + 1;
+    }
+    #endregion
+
+    #region Chase 
     private bool MoveToLastPosition()
     {
         if (agent.remainingDistance < 0.5f) return true;
@@ -171,6 +232,9 @@ public class Enemy : MonoBehaviour
         }
         return false;
     }
+    #endregion
+
+    #region Attack 
     private void Attack()
     {
         if (canAttack) StartCoroutine(AttackTime());
@@ -195,41 +259,9 @@ public class Enemy : MonoBehaviour
             }
         }
     }
-    private bool FollowTrail()
-    {
-        if (nextTrailPoint < currentTrail.GetTrailList().Count)
-        {
-            Vector3 targetTrailPoint = currentTrail.GetTrailList()[nextTrailPoint];
-            Vector3 vectorToTarget = targetTrailPoint - transform.position;
-            float distanceToTarget = vectorToTarget.magnitude;
-            if (distanceToTarget > 0.75f) {
-                if(agent.destination != targetTrailPoint) 
-                {
-                    agent.SetDestination(targetTrailPoint); 
-                    //Debug.Log("Setting destination to: " + targetTrailPoint);
-                }
-            }
-            else
-            {
-                nextTrailPoint++; 
-                //Debug.Log("Reached trail point, moving to next one: " + nextTrailPoint);
-                //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
-            }
-            return true;
-        }
-        else return false;
-    }
-    private void GetNextTrailPoint(Vector3 trailPoint)
-    {
-        nextTrailPoint = currentTrail.GetTrailPointIndex(trailPoint) + 1;
-    }
-    private void StartTrailFollow(Vector3 pointOnTrail)
-    {
-        GetNextTrailPoint(pointOnTrail);
-        //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
-        currentState = EnemyState.Following;
-        mr.material = enemyFollow;
-    }
+    #endregion
+
+    #region Raycast Checks 
     private bool CheckForPlayerTrail()
     {
         Ray[] rays = RayCone();
@@ -360,4 +392,5 @@ public class Enemy : MonoBehaviour
         }
         return rays;
     }
+    #endregion
 }

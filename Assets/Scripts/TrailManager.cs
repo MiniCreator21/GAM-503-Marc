@@ -2,10 +2,13 @@ using UnityEngine;
 
 public class TrailManager : MonoBehaviour
 {
+    #region Variables 
     [SerializeField] private GameObject trailPrefab;
     private Trail playerTrail;
     private int playerTrailNumber = 0;
+    #endregion
 
+    #region Public functions 
     public void StartNewPlayerTrail()
     {
         playerTrail = Instantiate(trailPrefab, transform).GetComponent<Trail>();
@@ -18,4 +21,5 @@ public class TrailManager : MonoBehaviour
     {
         playerTrail.AddPlayerTrail(position + playerOffset);
     }
+    #endregion
 }
