@@ -37,6 +37,9 @@ public class Enemy : MonoBehaviour
     [SerializeField] private float moveSpeed = 6f;
     [SerializeField] private float angularSpeed = 120f;
     [SerializeField] private float acceleration = 8f;
+    private Vector3 lastPosition;
+    private bool isStuck = false;
+    private float stuckTimer;
     #endregion
 
     #region Sight Variables 
@@ -79,16 +82,24 @@ public class Enemy : MonoBehaviour
     private int nextTrailPoint;
     #endregion
 
-    #region Start 
-    void Start()
+    #region Awake
+    void Awake()
     {
         player = GameObject.FindGameObjectWithTag("Player");
         agent = GetComponent<NavMeshAgent>();
+        lastPosition = transform.position;
+        mr = GetComponent<MeshRenderer>();
+    }
+    #endregion
+
+    #region Start 
+    void Start()
+    {
         InitialiseNavMeshAgent();
+        if (patrolPosition == Vector3.zero) SetPatrolPosition();
         groundHeight = transform.position.y;
         patrolPosition.y = groundHeight;
         InitialiseAttackTrigger();
-        mr = GetComponent<MeshRenderer>();
         StartPatrol();
     }
 
@@ -111,12 +122,59 @@ public class Enemy : MonoBehaviour
     void Update()
     {
         HandleEnemyState();
+        CheckForStuck();
         if (debugNavMeshDestination) NavMeshDestinationDebug();
     }
 
     private void NavMeshDestinationDebug()
     {
         Debug.DrawRay(transform.position, agent.destination - transform.position, Color.blue, 0.01f);
+    }
+    #endregion
+
+    #region Stuck Checks
+    private void CheckForStuck()
+    {
+        if (transform.position == lastPosition)
+        {
+            if (!isStuck)
+            {
+                isStuck = true;
+                StuckTimer();
+            }
+            stuckTimer -= Time.deltaTime;
+            if (stuckTimer <= 0f)
+            {
+                int random = Random.Range(1,3);
+                switch (random)
+                {
+                    case 1:
+                        StartPatrol();
+                        break;
+                    case 2:
+                        SetPatrolPosition();
+                        StartPatrol();
+                        break;
+                    case 3:
+                        if (currentState == EnemyState.Following)
+                        {
+                            if (nextTrailPoint < currentTrail.GetTrailList().Count) nextTrailPoint += 1;
+                        }
+                        else StartPatrol();
+                        break;
+                }
+            }
+        }
+        else
+        {
+            if (isStuck) isStuck = false;
+            if (stuckTimer != 1f) stuckTimer = 1f;
+        }
+        lastPosition = transform.position;
+    }
+    private void StuckTimer()
+    {
+        stuckTimer = 1f;
     }
     #endregion
 
@@ -166,6 +224,10 @@ public class Enemy : MonoBehaviour
         float z = Mathf.Sin(patrolTimer * 2) * patrolHeight;
         agent.SetDestination(new Vector3(patrolPosition.x + x, groundHeight, patrolPosition.z + z));
     }
+    private void SetPatrolPosition()
+    {
+        patrolPosition = transform.position;
+    }
     private void ResetPatrolPosition()
     {
         patrolPosition = Vector3.zero;
@@ -187,7 +249,7 @@ public class Enemy : MonoBehaviour
             Vector3 targetTrailPoint = currentTrail.GetTrailList()[nextTrailPoint];
             Vector3 vectorToTarget = targetTrailPoint - transform.position;
             float distanceToTarget = vectorToTarget.magnitude;
-            if (distanceToTarget > 0.75f) {
+            if (distanceToTarget > 0.85f) {
                 if(agent.destination != targetTrailPoint) 
                 {
                     agent.SetDestination(targetTrailPoint); 

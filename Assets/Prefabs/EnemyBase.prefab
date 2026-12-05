@@ -75,7 +75,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 456
   lineOfSightDistance: 16
-  patrolPosition: {x: 0, y: 0, z: 0}
+  patrolPosition: {x: 0, y: -27, z: 0}
   patrolWidth: 16
   patrolHeight: 8
   patrolTimerMultiplier: 0.4
