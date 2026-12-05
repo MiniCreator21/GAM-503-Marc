@@ -15,6 +15,11 @@ public class UIManager : MonoBehaviour
     #region Start 
     void Start()
     {
+        Initialise();
+    }
+    
+    public void Initialise()
+    {
         InitialiseMessages();
     }
     private void InitialiseMessages()

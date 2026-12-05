@@ -17,6 +17,7 @@ public class Enemy : MonoBehaviour
     [SerializeField] private Material enemyNormal;
     [SerializeField] private Material enemyFollow;
     [SerializeField] private Material enemyChase;
+    [SerializeField] private MeshRenderer hatMeshRenderer;
     #endregion 
 
     #region Attack Variables 
@@ -55,11 +56,11 @@ public class Enemy : MonoBehaviour
 
     #region Patrol Variables 
     [Header("Patrol")]
+    [SerializeField] private Vector3 patrolPosition = Vector3.zero;
     [SerializeField] private float patrolWidth = 16f;
     [SerializeField] private float patrolHeight = 18;
     [SerializeField] private float patrolTimerMultiplier = 0.4f;
     private float patrolTimer = 0f;
-    [SerializeField] private Vector3 patrolPosition = Vector3.zero;
     private float groundHeight;
     private bool patrolStart = false;
     #endregion
@@ -142,13 +143,18 @@ public class Enemy : MonoBehaviour
                 break;
         }
     }
+    private void SetMaterial(Material material)
+    {
+        mr.material = material;
+        hatMeshRenderer.material = material;
+    }
     #endregion
 
     #region Patrol 
     private void StartPatrol()
     {
         currentState = EnemyState.Patrolling; 
-        mr.material = enemyNormal;
+        SetMaterial(enemyNormal);
         patrolStart = true;
     }
     private void Patrol()
@@ -172,7 +178,7 @@ public class Enemy : MonoBehaviour
         GetNextTrailPoint(pointOnTrail);
         //Debug.Log("Following " + currentTrail + ", trail point: " + nextTrailPoint);
         currentState = EnemyState.Following;
-        mr.material = enemyFollow;
+        SetMaterial(enemyFollow);
     }
     private bool FollowTrail()
     {
@@ -323,7 +329,7 @@ public class Enemy : MonoBehaviour
                 //Debug.Log("Player detected at: " + playerDetectedPoint);
                 playerDetected = true;
                 currentState = EnemyState.Chasing;
-                mr.material = enemyChase;
+                SetMaterial(enemyChase);
             }
         }
         return playerDetected;

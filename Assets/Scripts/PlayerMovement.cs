@@ -19,7 +19,7 @@ public class PlayerMovement : MonoBehaviour
     private bool airborne = false;
 
     private bool stopTrail = false;
-    private bool startNewTrail = true;
+    private bool startNewTrail = false;
     private float trailDropInterval = 0.1f;
     private bool stopTrailTimer = false;
     private float trailTimer = 0f;
@@ -43,7 +43,6 @@ public class PlayerMovement : MonoBehaviour
     #region Start 
     void Start()
     {
-        startNewTrail = true;
         trailManager = GameObject.FindGameObjectWithTag("TrailManager").GetComponent<TrailManager>();
         playerStamina = GetComponent<PlayerStamina>();
     }

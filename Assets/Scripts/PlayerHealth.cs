@@ -55,7 +55,7 @@ public class PlayerHealth : MonoBehaviour
     {
         if (GameData.GameWon) return;
         health -= damageAmount;
-        Debug.Log("Player damaged for " + damageAmount);
+        //Debug.Log("Player damaged for " + damageAmount);
     }
     #endregion
 }

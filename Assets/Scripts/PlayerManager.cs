@@ -51,7 +51,8 @@ public class PlayerManager : MonoBehaviour
     {
         Initialise();
     }
-    private void Initialise()
+    
+    public void Initialise()
     {
         InitialiseHealth();
         InitialiseMovement();
